@@ -1,39 +1,25 @@
-import "@/styles/globals.css";
-import "katex/dist/katex.min.css";
-
-import { type Metadata } from "next";
-import { Geist } from "next/font/google";
-
-import { ThemeProvider } from "@/components/theme-provider";
-import { I18nProvider } from "@/core/i18n/context";
-import { detectLocaleServer } from "@/core/i18n/server";
+import type { Metadata } from 'next'
+import './globals.css'
+import { Sidebar } from '@/components/Sidebar'
 
 export const metadata: Metadata = {
-  title: "DeerFlow",
-  description: "A LangChain-based framework for building super agents.",
-};
+  title: 'DeepTrend AI - AI Creator Studio',
+  description: 'AI-powered creator operating system for viral content',
+}
 
-const geist = Geist({
-  subsets: ["latin"],
-  variable: "--font-geist-sans",
-});
-
-export default async function RootLayout({
+export default function RootLayout({
   children,
-}: Readonly<{ children: React.ReactNode }>) {
-  const locale = await detectLocaleServer();
+}: {
+  children: React.ReactNode
+}) {
   return (
-    <html
-      lang={locale}
-      className={geist.variable}
-      suppressContentEditableWarning
-      suppressHydrationWarning
-    >
-      <body>
-        <ThemeProvider attribute="class" enableSystem disableTransitionOnChange>
-          <I18nProvider initialLocale={locale}>{children}</I18nProvider>
-        </ThemeProvider>
+    <html lang="en">
+      <body className="flex min-h-screen">
+        <Sidebar />
+        <main className="flex-1 ml-64 p-8">
+          {children}
+        </main>
       </body>
     </html>
-  );
+  )
 }

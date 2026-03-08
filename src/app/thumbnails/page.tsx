@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Image, Sparkles, Download, RefreshCw, Palette, Type, Wand2 } from 'lucide-react'
+import { Image, Sparkles, Download, RefreshCw, Wand2 } from 'lucide-react'
 
 const styles = [
   { id: 'youtube', label: 'YouTube Thumbnail' },
@@ -9,54 +9,40 @@ const styles = [
   { id: 'instagram', label: 'Instagram Post' },
 ]
 
-const mockThumbnails = [
-  {
-    id: 1,
-    concept: 'Robot vs Designer',
-    text: 'AI Took My Job',
-    prompt: 'Create a YouTube thumbnail showing a robot on one side and a surprised designer on the other. Bold text "AI Took My Job" in red. Dramatic lighting, high contrast, clickbait style.',
-    image: 'https://picsum.photos/seed/thumb1/320/180',
-  },
-  {
-    id: 2,
-    concept: 'Shocked Creator Face',
-    text: 'This AI Tool Changed Everything',
-    prompt: 'YouTube thumbnail with a shocked creator face looking at their screen. Text "This AI Tool Changed Everything" in bold yellow letters. Vibrant colors, dynamic composition.',
-    image: 'https://picsum.photos/seed/thumb2/320/180',
-  },
-  {
-    id: 3,
-    concept: 'Before/After',
-    text: '$0 to $10K',
-    prompt: 'Split screen before/after thumbnail. Left side shows messy desk, right side shows organized workspace with laptop. Text "$0 to $10K" in green. Motivational style.',
-    image: 'https://picsum.photos/seed/thumb3/320/180',
-  },
-]
+interface GeneratedThumbnail {
+  id: string
+  concept: string
+  text: string
+  prompt: string
+  imageUrl: string
+}
 
 export default function ThumbnailsPage() {
   const [prompt, setPrompt] = useState('')
   const [selectedStyle, setSelectedStyle] = useState('youtube')
   const [isGenerating, setIsGenerating] = useState(false)
-  const [generated, setGenerated] = useState(mockThumbnails)
+  const [generated, setGenerated] = useState<GeneratedThumbnail[]>([])
 
-  const generateThumbnails = () => {
+  const generateThumbnails = async () => {
     if (!prompt.trim()) return
     setIsGenerating(true)
     
-    setTimeout(() => {
-      const newThumbnails = [
-        {
-          id: Date.now(),
-          concept: 'New Concept',
-          text: prompt.slice(0, 30) + '...',
-          prompt: prompt,
-          image: `https://picsum.photos/seed/${Date.now()}/320/180`,
-        },
-        ...mockThumbnails,
-      ]
-      setGenerated(newThumbnails)
-      setIsGenerating(false)
-    }, 4000)
+    try {
+      const res = await fetch('/api/thumbnails', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt, style: selectedStyle })
+      })
+      const data = await res.json()
+      
+      if (data.thumbnails) {
+        setGenerated(data.thumbnails)
+      }
+    } catch (err) {
+      console.error('Generation failed:', err)
+    }
+    
+    setIsGenerating(false)
   }
 
   return (
@@ -105,21 +91,6 @@ export default function ThumbnailsPage() {
                   </button>
                 ))}
               </div>
-            </}
-
-            {/* Quick Options */}
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">Quick Options</label>
-              <div className="flex flex-wrap gap-2">
-                {['Bold Text', 'Emotion', 'High Contrast', 'Split Screen', 'Before/After'].map((opt) => (
-                  <button
-                    key={opt}
-                    className="px-3 py-1.5 bg-slate-100 text-slate-600 rounded-lg text-xs font-medium hover:bg-slate-200 transition-colors"
-                  >
-                    + {opt}
-                  </button>
-                ))}
-              </div>
             </div>
 
             {/* Generate */}
@@ -156,53 +127,61 @@ export default function ThumbnailsPage() {
 
         {/* Output Panel */}
         <div className="col-span-2">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-semibold text-slate-900">Generated Thumbnails</h2>
-            <span className="text-sm text-slate-500">{generated.length} results</span>
-          </div>
+          {generated.length > 0 ? (
+            <>
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="font-semibold text-slate-900">Generated Thumbnails</h2>
+                <span className="text-sm text-slate-500">{generated.length} results</span>
+              </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            {generated.map((thumb, i) => (
-              <div 
-                key={thumb.id}
-                className={`bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition-all stagger-${i + 1} animate-slide-up`}
-                style={{ animationFillMode: 'both' }}
-              >
-                {/* Image */}
-                <div className="relative aspect-video bg-slate-100 group">
-                  <img 
-                    src={thumb.image} 
-                    alt={thumb.concept}
-                    className="w-full h-full object-cover"
-                  />
-                  {/* Overlay */}
-                  <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                    <button className="p-2 bg-white rounded-lg hover:bg-slate-100">
-                      <Download className="w-5 h-5 text-slate-700" />
-                    </button>
-                    <button className="p-2 bg-white rounded-lg hover:bg-slate-100">
-                      <RefreshCw className="w-5 h-5 text-slate-700" />
-                    </button>
+              <div className="grid grid-cols-2 gap-4">
+                {generated.map((thumb) => (
+                  <div key={thumb.id} className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition-all">
+                    {/* Image */}
+                    <div className="relative aspect-video bg-slate-100 group">
+                      {thumb.imageUrl ? (
+                        <img src={thumb.imageUrl} alt={thumb.concept} className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center">
+                          <Image className="w-12 h-12 text-slate-300" />
+                        </div>
+                      )}
+                      {/* Overlay */}
+                      <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                        <button className="p-2 bg-white rounded-lg hover:bg-slate-100">
+                          <Download className="w-5 h-5 text-slate-700" />
+                        </button>
+                        <button onClick={generateThumbnails} className="p-2 bg-white rounded-lg hover:bg-slate-100">
+                          <RefreshCw className="w-5 h-5 text-slate-700" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Info */}
+                    <div className="p-4">
+                      <h3 className="font-semibold text-slate-900">{thumb.concept}</h3>
+                      <p className="text-sm text-slate-500 mt-1">"{thumb.text}"</p>
+                    </div>
                   </div>
-                </div>
-
-                {/* Info */}
-                <div className="p-4">
-                  <h3 className="font-semibold text-slate-900">{thumb.concept}</h3>
-                  <p className="text-sm text-slate-500 mt-1">"{thumb.text}"</p>
-                </div>
+                ))}
               </div>
-            ))}
-          </div>
 
-          {/* Prompt Display */}
-          {prompt && (
-            <div className="mt-6 bg-slate-50 rounded-xl p-4 border border-slate-200">
-              <div className="flex items-center gap-2 mb-2">
-                <Sparkles className="w-4 h-4 text-indigo-600" />
-                <span className="text-sm font-medium text-slate-700">Prompt Used</span>
-              </div>
-              <p className="text-sm text-slate-600">{prompt}</p>
+              {/* Prompt Display */}
+              {prompt && (
+                <div className="mt-6 bg-slate-50 rounded-xl p-4 border border-slate-200">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Sparkles className="w-4 h-4 text-indigo-600" />
+                    <span className="text-sm font-medium text-slate-700">Prompt Used</span>
+                  </div>
+                  <p className="text-sm text-slate-600">{prompt}</p>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="bg-slate-100 rounded-2xl border-2 border-dashed border-slate-300 p-12 text-center">
+              <Image className="w-16 h-16 text-slate-300 mx-auto mb-4" />
+              <h3 className="text-xl font-semibold text-slate-600 mb-2">No Thumbnails Yet</h3>
+              <p className="text-slate-500">Enter a description and generate to create thumbnails</p>
             </div>
           )}
         </div>

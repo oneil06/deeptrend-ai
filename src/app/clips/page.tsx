@@ -3,65 +3,51 @@
 import { useState } from 'react'
 import { Scissors, Upload, Link as LinkIcon, Play, Download, Edit3, Clock, Sparkles, Film, CheckCircle } from 'lucide-react'
 
-const mockClips = [
-  {
-    id: 1,
-    title: 'Best Hook',
-    startTime: '00:01:20',
-    endTime: '00:01:45',
-    duration: '25s',
-    thumbnail: 'https://picsum.photos/seed/clip1/160/90',
-    highlights: ['Emotional peak', 'Strong statement'],
-  },
-  {
-    id: 2,
-    title: 'Key Insight',
-    startTime: '00:03:42',
-    endTime: '00:04:15',
-    duration: '33s',
-    thumbnail: 'https://picsum.photos/seed/clip2/160/90',
-    highlights: ['Value moment', 'Actionable tip'],
-  },
-  {
-    id: 3,
-    title: 'Story Segment',
-    startTime: '00:07:10',
-    endTime: '00:08:02',
-    duration: '52s',
-    thumbnail: 'https://picsum.photos/seed/clip3/160/90',
-    highlights: ['Storytelling', 'Audience connection'],
-  },
-  {
-    id: 4,
-    title: 'CTA Moment',
-    startTime: '00:12:33',
-    endTime: '00:12:58',
-    duration: '25s',
-    thumbnail: 'https://picsum.photos/seed/clip4/160/90',
-    highlights: ['Call to action', 'Engagement prompt'],
-  },
-]
+interface Clip {
+  id: string
+  title: string
+  startTime: string
+  endTime: string
+  duration: string
+  thumbnail: string
+  highlights: string[]
+}
 
 export default function ClipsPage() {
   const [videoUrl, setVideoUrl] = useState('')
   const [isUploading, setIsUploading] = useState(false)
   const [isProcessing, setIsProcessing] = useState(false)
   const [videoProcessed, setVideoProcessed] = useState(false)
-  const [selectedClip, setSelectedClip] = useState<typeof mockClips[0] | null>(null)
+  const [selectedClip, setSelectedClip] = useState<Clip | null>(null)
+  const [clips, setClips] = useState<Clip[]>([])
 
-  const handleProcess = () => {
+  const handleProcess = async () => {
     if (!videoUrl.trim()) return
     setIsUploading(true)
     
-    setTimeout(() => {
+    try {
+      // Simulate upload
+      await new Promise(r => setTimeout(r, 1500))
       setIsUploading(false)
       setIsProcessing(true)
       
-      setTimeout(() => {
-        setIsProcessing(false)
+      // Process video with AI
+      const res = await fetch('/api/clips', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ videoUrl })
+      })
+      const data = await res.json()
+      
+      if (data.clips) {
+        setClips(data.clips)
         setVideoProcessed(true)
-      }, 3000)
-    }, 2000)
+      }
+    } catch (err) {
+      console.error('Processing failed:', err)
+    }
+    
+    setIsProcessing(false)
   }
 
   return (
@@ -74,7 +60,7 @@ export default function ClipsPage() {
 
       {/* Upload Section */}
       <div className="bg-white rounded-2xl border border-slate-200 p-6">
-        <h2 className="font-semibold text-slate-900 mb-4">Upload Video</h2>
+        <h2 className="font-semibold text-slate-900 mb-4">Process Video</h2>
         
         <div className="flex gap-4">
           <div className="flex-1 relative">
@@ -120,14 +106,35 @@ export default function ClipsPage() {
       </div>
 
       {/* Results */}
-      {videoProcessed && (
+      {isProcessing && (
+        <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center">
+          <div className="w-16 h-16 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <Sparkles className="w-8 h-8 text-indigo-600 animate-pulse" />
+          </div>
+          <h3 className="text-xl font-semibold text-slate-900 mb-2">Analyzing Video</h3>
+          <p className="text-slate-500 mb-4">Our AI is detecting the best moments...</p>
+          
+          {/* Progress */}
+          <div className="max-w-md mx-auto space-y-2">
+            <div className="flex justify-between text-sm text-slate-600">
+              <span>Transcribing...</span>
+              <span>100%</span>
+            </div>
+            <div className="w-full bg-slate-100 rounded-full h-2">
+              <div className="bg-indigo-600 h-2 rounded-full w-3/4 animate-pulse" />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {videoProcessed && clips.length > 0 && (
         <div className="grid grid-cols-3 gap-6">
           {/* Clips List */}
           <div className="col-span-2 space-y-4">
-            <h2 className="font-semibold text-slate-900">Detected Clips ({mockClips.length})</h2>
+            <h2 className="font-semibold text-slate-900">Detected Clips ({clips.length})</h2>
             
             <div className="space-y-3">
-              {mockClips.map((clip) => (
+              {clips.map((clip) => (
                 <div 
                   key={clip.id}
                   onClick={() => setSelectedClip(clip)}
@@ -140,14 +147,13 @@ export default function ClipsPage() {
                   <div className="flex gap-4">
                     {/* Thumbnail */}
                     <div className="relative w-40 aspect-video bg-slate-100 rounded-lg overflow-hidden flex-shrink-0">
-                      <img 
-                        src={clip.thumbnail} 
-                        alt={clip.title}
-                        className="w-full h-full object-cover"
-                      />
-                      <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
-                        <Play className="w-8 h-8 text-white" />
-                      </div>
+                      {clip.thumbnail ? (
+                        <img src={clip.thumbnail} alt={clip.title} className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center">
+                          <Film className="w-8 h-8 text-slate-300" />
+                        </div>
+                      )}
                       <div className="absolute bottom-1 right-1 bg-black/70 text-white text-xs px-1.5 py-0.5 rounded">
                         {clip.duration}
                       </div>
@@ -164,10 +170,10 @@ export default function ClipsPage() {
                           </p>
                         </div>
                         <div className="flex gap-2">
-                          <button className="p-2 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors">
+                          <button className="p-2 bg-slate-100 rounded-lg hover:bg-slate-200">
                             <Edit3 className="w-4 h-4 text-slate-600" />
                           </button>
-                          <button className="p-2 bg-indigo-100 rounded-lg hover:bg-indigo-200 transition-colors">
+                          <button className="p-2 bg-indigo-100 rounded-lg hover:bg-indigo-200">
                             <Download className="w-4 h-4 text-indigo-600" />
                           </button>
                         </div>
@@ -176,10 +182,7 @@ export default function ClipsPage() {
                       {/* Highlights */}
                       <div className="flex flex-wrap gap-1 mt-2">
                         {clip.highlights.map((highlight, i) => (
-                          <span 
-                            key={i}
-                            className="px-2 py-0.5 bg-green-100 text-green-700 text-xs rounded-full"
-                          >
+                          <span key={i} className="px-2 py-0.5 bg-green-100 text-green-700 text-xs rounded-full">
                             {highlight}
                           </span>
                         ))}
@@ -199,35 +202,22 @@ export default function ClipsPage() {
               <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-4">
                 {/* Preview */}
                 <div className="relative aspect-video bg-slate-900 rounded-xl overflow-hidden">
-                  <img 
-                    src={selectedClip.thumbnail.replace('160/90', '320/180')} 
-                    alt={selectedClip.title}
-                    className="w-full h-full object-cover opacity-80"
-                  />
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <button className="w-14 h-14 bg-white/20 backdrop-blur rounded-full flex items-center justify-center hover:bg-white/30 transition-colors">
-                      <Play className="w-8 h-8 text-white ml-1" />
-                    </button>
-                  </div>
+                  {selectedClip.thumbnail ? (
+                    <img src={selectedClip.thumbnail} alt={selectedClip.title} className="w-full h-full object-cover opacity-80" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center">
+                      <Play className="w-12 h-12 text-white" />
+                    </div>
+                  )}
                 </div>
 
                 {/* Trim Controls */}
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-2">Trim</label>
                   <div className="flex items-center gap-2">
-                    <input 
-                      type="text" 
-                      value={selectedClip.startTime}
-                      className="w-24 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-mono"
-                      readOnly
-                    />
+                    <input type="text" value={selectedClip.startTime} className="w-24 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-mono" readOnly />
                     <span className="text-slate-400">→</span>
-                    <input 
-                      type="text" 
-                      value={selectedClip.endTime}
-                      className="w-24 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-mono"
-                      readOnly
-                    />
+                    <input type="text" value={selectedClip.endTime} className="w-24 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-mono" readOnly />
                   </div>
                 </div>
 
@@ -235,17 +225,11 @@ export default function ClipsPage() {
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-2">Aspect Ratio</label>
                   <div className="flex gap-2">
-                    {[
-                      { id: '9:16', label: '9:16', desc: 'TikTok/Reels' },
-                      { id: '16:9', label: '16:9', desc: 'YouTube' },
-                      { id: '1:1', label: '1:1', desc: 'Square' },
-                    ].map((ratio) => (
+                    {[{ id: '9:16', label: '9:16', desc: 'TikTok/Reels' }, { id: '16:9', label: '16:9', desc: 'YouTube' }, { id: '1:1', label: '1:1', desc: 'Square' }].map((ratio) => (
                       <button
                         key={ratio.id}
-                        className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                          ratio.id === '9:16'
-                            ? 'bg-indigo-600 text-white'
-                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium ${
+                          ratio.id === '9:16' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                         }`}
                       >
                         <div>{ratio.label}</div>
@@ -255,8 +239,7 @@ export default function ClipsPage() {
                   </div>
                 </div>
 
-                {/* Export */}
-                <button className="w-full py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl font-medium hover:from-indigo-700 hover:to-purple-700 transition-all flex items-center justify-center gap-2">
+                <button className="w-full py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl font-medium flex items-center justify-center gap-2">
                   <Download className="w-5 h-5" />
                   Export Clip
                 </button>
@@ -267,28 +250,6 @@ export default function ClipsPage() {
                 <p className="text-slate-500">Select a clip to edit</p>
               </div>
             )}
-          </div>
-        </div>
-      )}
-
-      {/* Processing State */}
-      {isProcessing && (
-        <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center">
-          <div className="w-16 h-16 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <Sparkles className="w-8 h-8 text-indigo-600 animate-pulse" />
-          </div>
-          <h3 className="text-xl font-semibold text-slate-900 mb-2">Analyzing Video</h3>
-          <p className="text-slate-500 mb-4">Our AI is detecting the best moments...</p>
-          
-          {/* Progress */}
-          <div className="max-w-md mx-auto space-y-2">
-            <div className="flex justify-between text-sm text-slate-600">
-              <span>Transcribing...</span>
-              <span>100%</span>
-            </div>
-            <div className="w-full bg-slate-100 rounded-full h-2">
-              <div className="bg-indigo-600 h-2 rounded-full w-3/4 animate-pulse" />
-            </div>
           </div>
         </div>
       )}

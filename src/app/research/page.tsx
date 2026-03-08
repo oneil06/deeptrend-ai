@@ -1,15 +1,14 @@
 'use client'
 
 import { useState } from 'react'
-import { Search, Filter, Youtube, Instagram, Twitter, MessageCircle, ExternalLink, Play, Clock, TrendingUp } from 'lucide-react'
+import { Search, Youtube, Instagram, Twitter, MessageCircle, ExternalLink, Play, Clock, Filter } from 'lucide-react'
 
 const platforms = [
-  { id: 'all', label: 'All Platforms', icon: null },
-  { id: 'youtube', label: 'YouTube', icon: Youtube },
-  { id: 'tiktok', label: 'TikTok', icon: null },
-  { id: 'instagram', label: 'Instagram', icon: Instagram },
-  { id: 'twitter', label: 'X', icon: Twitter },
-  { id: 'reddit', label: 'Reddit', icon: MessageCircle },
+  { id: 'all', label: 'All Platforms' },
+  { id: 'youtube', label: 'YouTube' },
+  { id: 'instagram', label: 'Instagram' },
+  { id: 'twitter', label: 'X' },
+  { id: 'reddit', label: 'Reddit' },
 ]
 
 const timeFilters = [
@@ -24,74 +23,17 @@ const sortOptions = [
   { id: 'engagement', label: 'Most Engagement' },
 ]
 
-const mockResults = [
-  {
-    id: 1,
-    title: 'Building an AI Agent from Scratch - Full Tutorial',
-    platform: 'youtube',
-    views: '3.2M',
-    likes: '124K',
-    comments: '8.9K',
-    age: '2 days ago',
-    thumbnail: 'https://picsum.photos/seed/aiagent/320/180',
-    channel: 'AI Builders',
-  },
-  {
-    id: 2,
-    title: 'I Let AI Run My Business for 30 Days',
-    platform: 'youtube',
-    views: '2.8M',
-    likes: '98K',
-    comments: '6.2K',
-    age: '5 days ago',
-    thumbnail: 'https://picsum.photos/seed/aibus/320/180',
-    channel: 'Tech Experiments',
-  },
-  {
-    id: 3,
-    title: 'The End of Programming as We Know It',
-    platform: 'youtube',
-    views: '1.9M',
-    likes: '76K',
-    comments: '4.1K',
-    age: '3 days ago',
-    thumbnail: 'https://picsum.photos/seed/prog/320/180',
-    channel: 'Code Stories',
-  },
-  {
-    id: 4,
-    title: 'Midjourney V7 vs DALL-E 4 - Ultimate Test',
-    platform: 'youtube',
-    views: '1.4M',
-    likes: '62K',
-    comments: '3.8K',
-    age: '1 day ago',
-    thumbnail: 'https://picsum.photos/seed/mjv7/320/180',
-    channel: 'AI Art Lab',
-  },
-  {
-    id: 5,
-    title: 'How to Make $10K/Month with AI Side Hustles',
-    platform: 'youtube',
-    views: '987K',
-    likes: '45K',
-    comments: '2.1K',
-    age: '4 days ago',
-    thumbnail: 'https://picsum.photos/seed/sideh/320/180',
-    channel: 'Money with AI',
-  },
-  {
-    id: 6,
-    title: 'Claude 4 vs GPT-5 - Which One Wins?',
-    platform: 'youtube',
-    views: '756K',
-    likes: '38K',
-    comments: '2.8K',
-    age: '6 hours ago',
-    thumbnail: 'https://picsum.photos/seed/claude/320/180',
-    channel: 'AI Battle',
-  },
-]
+interface SearchResult {
+  id: string
+  title: string
+  platform: string
+  views: string
+  likes: string
+  age: string
+  thumbnail: string
+  url: string
+  channel?: string
+}
 
 export default function ResearchPage() {
   const [selectedPlatform, setSelectedPlatform] = useState('all')
@@ -99,12 +41,43 @@ export default function ResearchPage() {
   const [sortBy, setSortBy] = useState('views')
   const [searchQuery, setSearchQuery] = useState('')
   const [isSearching, setIsSearching] = useState(false)
+  const [results, setResults] = useState<SearchResult[]>([])
+  const [hasSearched, setHasSearched] = useState(false)
 
-  const handleSearch = () => {
+  const handleSearch = async () => {
     if (!searchQuery.trim()) return
     setIsSearching(true)
-    // Simulate search - in production, this would call DeerFlow
-    setTimeout(() => setIsSearching(false), 2000)
+    setHasSearched(true)
+    
+    try {
+      const res = await fetch('/api/research', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          query: searchQuery,
+          sources: selectedPlatform === 'all' ? ['youtube', 'twitter', 'reddit'] : [selectedPlatform],
+          timeFilter
+        })
+      })
+      const data = await res.json()
+      if (data.results) {
+        setResults(data.results)
+      }
+    } catch (err) {
+      console.error('Search failed:', err)
+    }
+    
+    setIsSearching(false)
+  }
+
+  const getPlatformIcon = (platform: string) => {
+    switch (platform) {
+      case 'youtube': return <Youtube className="w-4 h-4 text-red-500" />
+      case 'twitter': return <Twitter className="w-4 h-4 text-blue-400" />
+      case 'instagram': return <Instagram className="w-4 h-4 text-pink-500" />
+      case 'reddit': return <MessageCircle className="w-4 h-4 text-orange-500" />
+      default: return <Play className="w-4 h-4" />
+    }
   }
 
   return (
@@ -140,45 +113,38 @@ export default function ResearchPage() {
 
         {/* Filters */}
         <div className="flex flex-wrap gap-4 mt-6">
-          {/* Platform filters */}
           <div className="flex gap-2">
-            {platforms.map((platform) => {
-              const Icon = platform.icon
-              return (
-                <button
-                  key={platform.id}
-                  onClick={() => setSelectedPlatform(platform.id)}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                    selectedPlatform === platform.id
-                      ? 'bg-indigo-600 text-white'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  {Icon && <Icon className="w-4 h-4" />}
-                  {platform.label}
-                </button>
-              )
-            })}
+            {platforms.map((platform) => (
+              <button
+                key={platform.id}
+                onClick={() => setSelectedPlatform(platform.id)}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                  selectedPlatform === platform.id
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {platform.label}
+              </button>
+            ))}
           </div>
 
           <div className="flex-1" />
 
-          {/* Time filter */}
           <select
             value={timeFilter}
             onChange={(e) => setTimeFilter(e.target.value)}
-            className="px-4 py-2 bg-slate-100 rounded-lg text-sm font-medium text-slate-600 border-0 focus:ring-2 focus:ring-indigo-500"
+            className="px-4 py-2 bg-slate-100 rounded-lg text-sm font-medium text-slate-600"
           >
             {timeFilters.map((filter) => (
               <option key={filter.id} value={filter.id}>{filter.label}</option>
             ))}
           </select>
 
-          {/* Sort */}
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className="px-4 py-2 bg-slate-100 rounded-lg text-sm font-medium text-slate-600 border-0 focus:ring-2 focus:ring-indigo-500"
+            className="px-4 py-2 bg-slate-100 rounded-lg text-sm font-medium text-slate-600"
           >
             {sortOptions.map((option) => (
               <option key={option.id} value={option.id}>{option.label}</option>
@@ -188,49 +154,64 @@ export default function ResearchPage() {
       </div>
 
       {/* Results */}
-      <div className="grid grid-cols-3 gap-6">
-        {mockResults.map((result, i) => (
-          <div 
-            key={result.id}
-            className={`bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-1 stagger-${i + 1} animate-slide-up`}
-            style={{ animationFillMode: 'both' }}
-          >
-            <div className="relative aspect-video bg-slate-100">
-              <img 
-                src={result.thumbnail} 
-                alt={result.title}
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 hover:opacity-100 transition-opacity flex items-end">
-                <div className="p-4 w-full flex gap-2">
-                  <button className="flex-1 bg-white/90 hover:bg-white text-slate-900 py-2 rounded-lg text-sm font-medium flex items-center justify-center gap-2">
-                    <Play className="w-4 h-4" /> Analyze
-                  </button>
-                  <button className="p-2 bg-white/90 hover:bg-white rounded-lg">
-                    <ExternalLink className="w-4 h-4 text-slate-700" />
-                  </button>
+      {hasSearched ? (
+        isSearching ? (
+          <div className="grid grid-cols-3 gap-6">
+            {[1,2,3,4,5,6].map(i => (
+              <div key={i} className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+                <div className="aspect-video bg-slate-200 animate-pulse" />
+                <div className="p-4">
+                  <div className="h-4 bg-slate-200 rounded w-3/4 animate-pulse" />
                 </div>
               </div>
-            </div>
-            <div className="p-4">
-              <p className="text-xs text-indigo-600 font-medium mb-2">{result.channel}</p>
-              <h3 className="font-semibold text-slate-900 line-clamp-2 leading-tight">
-                {result.title}
-              </h3>
-              <div className="flex items-center gap-3 mt-3 text-xs text-slate-500">
-                <span className="flex items-center gap-1">
-                  <Play className="w-3 h-3" /> {result.views}
-                </span>
-                <span>{result.likes}</span>
-                <span>{result.comments}</span>
-                <span className="flex items-center gap-1 ml-auto">
-                  <Clock className="w-3 h-3" /> {result.age}
-                </span>
-              </div>
-            </div>
+            ))}
           </div>
-        ))}
-      </div>
+        ) : results.length > 0 ? (
+          <div className="grid grid-cols-3 gap-6">
+            {results.map((result) => (
+              <div key={result.id} className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition-all">
+                <div className="relative aspect-video bg-slate-100">
+                  {result.thumbnail ? (
+                    <img src={result.thumbnail} alt={result.title} className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center">
+                      <Play className="w-12 h-12 text-slate-300" />
+                    </div>
+                  )}
+                  <div className="absolute top-3 left-3 w-8 h-8 bg-white rounded-lg flex items-center justify-center shadow">
+                    {getPlatformIcon(result.platform)}
+                  </div>
+                </div>
+                <div className="p-4">
+                  {result.channel && (
+                    <p className="text-xs text-indigo-600 font-medium mb-2">{result.channel}</p>
+                  )}
+                  <h3 className="font-semibold text-slate-900 line-clamp-2">{result.title}</h3>
+                  <div className="flex items-center gap-3 mt-3 text-xs text-slate-500">
+                    <span>{result.views} views</span>
+                    <span>{result.likes}</span>
+                    <span className="flex items-center gap-1 ml-auto">
+                      <Clock className="w-3 h-3" /> {result.age}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center">
+            <Search className="w-12 h-12 text-slate-300 mx-auto mb-4" />
+            <h3 className="text-lg font-semibold text-slate-600 mb-2">No results found</h3>
+            <p className="text-slate-500">Try different keywords or check your API keys</p>
+          </div>
+        )
+      ) : (
+        <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center">
+          <Search className="w-12 h-12 text-slate-300 mx-auto mb-4" />
+          <h3 className="text-lg font-semibold text-slate-600 mb-2">Search for trending content</h3>
+          <p className="text-slate-500">Enter a topic or keyword to find viral content</p>
+        </div>
+      )}
     </div>
   )
 }

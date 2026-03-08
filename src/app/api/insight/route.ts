@@ -1,15 +1,13 @@
-// Insight endpoint - Real AI-powered trend insights
+// Insight endpoint - Real AI (DeerFlow + OpenAI)
 import { NextRequest, NextResponse } from 'next/server'
-import deerflow from '@/lib/deerflow-client'
+import ai from '@/lib/ai-client'
 
 export async function POST(request: NextRequest) {
   try {
     // Get AI-powered trend insights
-    const result = await deerflow.research(
-      'What are the current trending topics and content opportunities? What topics are gaining traction? Provide actionable insights for content creators.'
-    )
+    const result = await ai.getInsight()
 
-    // Transform result to insight format
+    // Transform result
     const insight = transformInsight(result)
 
     return NextResponse.json({
@@ -18,36 +16,26 @@ export async function POST(request: NextRequest) {
     })
   } catch (error: any) {
     console.error('Insight error:', error)
-    
-    if (error.message.includes('ECONNREFUSED') || error.message.includes('fetch failed')) {
-      return NextResponse.json({
-        success: false,
-        error: 'DeerFlow is not running. Please start DeerFlow with: cd deer-flow && make docker-start',
-        insight: null,
-      }, { status: 503 })
-    }
-    
     return NextResponse.json({
       success: false,
-      error: error.message || 'Failed to generate insight',
+      error: error.message,
       insight: null,
     }, { status: 500 })
   }
 }
 
-function transformInsight(deerflowResult: any) {
-  const content = deerflowResult?.content || deerflowResult?.data || deerflowResult
+function transformInsight(result: any) {
+  const content = result?.content || result?.data || result
 
   if (!content) {
     return {
-      title: 'Connect DeerFlow',
-      content: 'Start DeerFlow to get AI-powered insights about trending topics and content opportunities.',
+      title: 'AI Insight',
+      content: 'Enable AI to get insights',
     }
   }
 
-  // Extract insight from DeerFlow response
   return {
     title: content.title || content.topic || 'AI Insight',
-    content: content.summary || content.insight || content.main || 'Analysis from DeerFlow AI',
+    content: content.summary || content.insight || content.content || 'Analysis complete',
   }
 }

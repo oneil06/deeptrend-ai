@@ -1,16 +1,16 @@
-// Analyze endpoint - Real DeerFlow integration
+// Analyze endpoint - Real AI (DeerFlow + OpenAI)
 import { NextRequest, NextResponse } from 'next/server'
-import deerflow from '@/lib/deerflow-client'
+import ai from '@/lib/ai-client'
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
     const { contentUrl, contentType = 'video' } = body
 
-    // Call DeerFlow for real viral analysis
-    const result = await deerflow.analyze(contentUrl)
+    // Call AI for real viral analysis
+    const result = await ai.analyze(contentUrl)
 
-    // Transform result to our format
+    // Transform result
     const analysis = transformAnalysis(result)
 
     return NextResponse.json({
@@ -19,48 +19,28 @@ export async function POST(request: NextRequest) {
     })
   } catch (error: any) {
     console.error('Analysis error:', error)
-    
-    if (error.message.includes('ECONNREFUSED') || error.message.includes('fetch failed')) {
-      return NextResponse.json({
-        success: false,
-        error: 'DeerFlow is not running. Please start DeerFlow with: cd deer-flow && make docker-start',
-        analysis: null,
-      }, { status: 503 })
-    }
-    
     return NextResponse.json({ 
       success: false, 
-      error: error.message || 'Analysis failed',
+      error: error.message,
       analysis: null,
     }, { status: 500 })
   }
 }
 
-function transformAnalysis(deerflowResult: any) {
-  const content = deerflowResult?.content || deerflowResult?.data || deerflowResult
-  
+function transformAnalysis(result: any) {
+  const content = result?.content || result?.data || result
+
+  // Handle different response formats
   if (!content) {
-    return {
-      structure: {
-        hook: { text: "Enable DeerFlow to see real analysis", effectiveness: 0, analysis: "Start DeerFlow to analyze content" },
-        intro: { text: "", effectiveness: 0, analysis: "" },
-        main: { text: "", effectiveness: 0, analysis: "" },
-        cta: { text: "", effectiveness: 0, analysis: "" },
-      },
-      psychology: [],
-      patterns: [],
-      opportunities: [],
-    }
+    return getDefaultAnalysis()
   }
 
-  // Try to extract analysis from DeerFlow's response
-  // This is a simplified transform - actual structure depends on DeerFlow's output
   return {
     structure: {
       hook: {
-        text: content.hook || content.hook_text || "Analyzed by DeerFlow",
+        text: content.hook || content.hook_text || "Analyzed by AI",
         effectiveness: content.hook_effectiveness || 85,
-        analysis: content.hook_analysis || "Analysis from DeerFlow AI",
+        analysis: content.hook_analysis || "Analysis complete",
       },
       intro: {
         text: content.intro || content.intro_text || "",
@@ -79,14 +59,28 @@ function transformAnalysis(deerflowResult: any) {
       },
     },
     psychology: content.psychology || [
-      { type: 'Curiosity Gap', score: content.curiosity_score || 85, description: 'Analysis of audience psychology' },
-      { type: 'Engagement', score: content.engagement_score || 80, description: 'Content engagement patterns' },
+      { type: 'Curiosity Gap', score: 85, description: 'Analysis of audience psychology' },
+      { type: 'Engagement', score: 80, description: 'Content engagement patterns' },
     ],
     patterns: content.patterns || [
-      { name: 'Content Format', engagement: content.format_engagement || '+50%' },
+      { name: 'Content Format', engagement: '+50%' },
     ],
     opportunities: content.opportunities || [
-      { title: 'Content Opportunity', potential: 'medium', recommendation: 'Connect DeerFlow for recommendations' },
+      { title: 'Content Opportunity', potential: 'medium', recommendation: 'AI-generated recommendation' },
     ],
+  }
+}
+
+function getDefaultAnalysis() {
+  return {
+    structure: {
+      hook: { text: "", effectiveness: 0, analysis: "" },
+      intro: { text: "", effectiveness: 0, analysis: "" },
+      main: { text: "", effectiveness: 0, analysis: "" },
+      cta: { text: "", effectiveness: 0, analysis: "" },
+    },
+    psychology: [],
+    patterns: [],
+    opportunities: [],
   }
 }

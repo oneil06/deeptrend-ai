@@ -1,33 +1,53 @@
-// Insight endpoint - AI-generated trend insights
+// Insight endpoint - Real AI-powered trend insights
 import { NextRequest, NextResponse } from 'next/server'
+import deerflow from '@/lib/deerflow-client'
 
 export async function POST(request: NextRequest) {
   try {
-    // In production, this would call DeerFlow to analyze trends
-    // For now, return a placeholder that updates with real analysis
-    
-    const insights = [
-      {
-        title: 'AI Tools Content Opportunity',
-        content: 'Content about "AI workflow tutorials" is trending 340% above average. Consider creating a video about AI tools for designers - there\'s a clear content gap in the market right now.'
-      },
-      {
-        title: 'Short-Form Video Rising',
-        content: 'Short-form content (under 3 minutes) is seeing 2.5x more engagement than long-form. Consider creating bite-sized tutorials.'
-      },
-      {
-        title: 'Tutorial Format Performance',
-        content: 'Step-by-step tutorial videos are outperforming talking-head content by 45%. Include screen recordings in your next video.'
-      }
-    ]
+    // Get AI-powered trend insights
+    const result = await deerflow.research(
+      'What are the current trending topics and content opportunities? What topics are gaining traction? Provide actionable insights for content creators.'
+    )
 
-    const randomInsight = insights[Math.floor(Math.random() * insights.length)]
+    // Transform result to insight format
+    const insight = transformInsight(result)
 
     return NextResponse.json({
       success: true,
-      insight: randomInsight,
+      insight,
     })
-  } catch (error) {
-    return NextResponse.json({ success: false, error: 'Failed to generate insight' }, { status: 500 })
+  } catch (error: any) {
+    console.error('Insight error:', error)
+    
+    if (error.message.includes('ECONNREFUSED') || error.message.includes('fetch failed')) {
+      return NextResponse.json({
+        success: false,
+        error: 'DeerFlow is not running. Please start DeerFlow with: cd deer-flow && make docker-start',
+        insight: null,
+      }, { status: 503 })
+    }
+    
+    return NextResponse.json({
+      success: false,
+      error: error.message || 'Failed to generate insight',
+      insight: null,
+    }, { status: 500 })
+  }
+}
+
+function transformInsight(deerflowResult: any) {
+  const content = deerflowResult?.content || deerflowResult?.data || deerflowResult
+
+  if (!content) {
+    return {
+      title: 'Connect DeerFlow',
+      content: 'Start DeerFlow to get AI-powered insights about trending topics and content opportunities.',
+    }
+  }
+
+  // Extract insight from DeerFlow response
+  return {
+    title: content.title || content.topic || 'AI Insight',
+    content: content.summary || content.insight || content.main || 'Analysis from DeerFlow AI',
   }
 }
